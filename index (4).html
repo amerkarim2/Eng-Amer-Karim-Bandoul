@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eng Amer Karim — بندول | معمل فيزياء صغير</title>
+<style>
+  :root{--bg:#0b0f12;--panel:#12181d;--line:#243039;--gold:#e2b25a;--ink:#eef2f5;--dim:#9db0bd}
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b0f12;color:var(--ink);font-family:"Segoe UI",Tahoma,sans-serif}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);background:#0e1318f2;position:sticky;top:0;z-index:9;flex-wrap:wrap}
+  header h1{margin:0;font-size:18px}
+  header .sub{font-size:12px;color:var(--dim)}
+  nav a{color:var(--gold);text-decoration:none;margin-inline-start:14px;font-size:14px;border-bottom:1px solid transparent;padding-bottom:2px}
+  nav a:hover,nav a:focus{border-color:var(--gold)}
+  main{max-width:1100px;margin:0 auto;padding:14px}
+  section{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+  section h2{margin:0 0 12px;font-size:16px;color:var(--gold)}
+  #stage{padding:0;overflow:hidden;background:#080b0d}
+  canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+  canvas.grabbing{cursor:grabbing}
+  .hud{display:flex;gap:10px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line);background:#0e1318}
+  .chip{font-size:13px;padding:6px 10px;border:1px solid #2b3a45;border-radius:999px;background:#141b21}
+  .chip b{color:var(--gold)}
+  .ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;padding:12px;border-top:1px solid var(--line);background:#0e1318}
+  .ctrl label{display:block;font-size:13px;color:var(--dim);margin-bottom:6px}
+  .ctrl output{color:var(--gold);font-weight:600}
+  input[type=range]{width:100%;accent-color:#e2b25a}
+  select{width:100%;padding:8px;border-radius:8px;background:#141b21;color:var(--ink);border:1px solid #2b3a45}
+  .btns{display:flex;gap:10px;padding:12px;background:#0e1318;border-top:1px solid var(--line);flex-wrap:wrap}
+  button{font:inherit;padding:9px 16px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer}
+  button:hover{background:#1b242c}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:start}
+  th{color:var(--dim);font-weight:600}
+  #logList{list-style:none;margin:0;padding:0;font-size:14px}
+  #logList li{padding:8px 0;border-bottom:1px dashed var(--line);color:#d7e2ea}
+  .hint{font-size:13px;color:var(--dim);margin:8px 0 0;line-height:1.7}
+  #graph{background:#0a0f13;border:1px solid var(--line);border-radius:10px}
+  footer{text-align:center;color:#5f7280;font-size:12px;padding:18px}
+  @media(max-width:640px){header h1{font-size:16px}nav a{margin-inline-start:8px;font-size:13px}section{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Eng Amer Karim</h1>
+    <div class="sub">بندول — معمل فيزياء صغير</div>
+  </div>
+  <nav>
+    <a href="#stage">المعمل</a>
+    <a href="#graph-sec">الرسم</a>
+    <a href="#table-sec">القياسات</a>
+    <a href="#log-sec">السجل</a>
+    <a href="#about-sec">عن الموقع</a>
+  </nav>
+</header>
+<main>
+  <section id="stage">
+    <canvas id="scene" width="1040" height="600"></canvas>
+    <div class="hud">
+      <span class="chip">الطول: <b id="hudL">1.00</b> م</span>
+      <span class="chip">الجاذبية: <b id="hudG">9.81</b> م/ث²</span>
+      <span class="chip">النظري: <b id="hudTt">2.006</b> ث</span>
+      <span class="chip">المقاس: <b id="hudTm">—</b> ث</span>
+      <span class="chip">الاهتزازات: <b id="hudSw">0</b></span>
+    </div>
+    <div class="ctrl">
+      <div>
+        <label for="len">طول الخيط <output id="lenOut">1.00 م</output></label>
+        <input id="len" type="range" min="0.20" max="1.50" step="0.01" value="1.00">
+      </div>
+      <div>
+        <label for="gsel">الجاذبية <output id="gOut">الأرض 9.81</output></label>
+        <select id="gsel">
+          <option value="1.62">القمر — 1.62 م/ث²</option>
+          <option value="3.71">المريخ — 3.71 م/ث²</option>
+          <option value="9.81" selected>الأرض — 9.81 م/ث²</option>
+          <option value="24.79">المشتري — 24.79 م/ث²</option>
+        </select>
+      </div>
+      <div>
+        <label for="ang">زاوية البداية <output id="angOut">20°</output></label>
+        <input id="ang" type="range" min="5" max="45" step="1" value="20">
+      </div>
+    </div>
+    <div class="btns">
+      <button id="btnRun">ابدأ</button>
+      <button id="btnRecord">سجّل القياس</button>
+      <button id="btnReset">تصفير</button>
+    </div>
+  </section>
+
+  <section id="graph-sec">
+    <h2>الرسم — الزاوية مع الزمن</h2>
+    <canvas id="graph" width="1040" height="240"></canvas>
+    <p class="hint">الخط ده هو الزاوية الحقيقية للبندول في كل لحظة (بالدرجات). لما تغيّر الطول أو الجاذبية، شكل الموجة بيتغير فعلًا لأن الحساب بيحل معادلة الحركة.</p>
+  </section>
+
+  <section id="table-sec">
+    <h2>القياسات</h2>
+    <table id="measTable">
+      <thead><tr><th>الطول (م)</th><th>الجاذبية</th><th>الزمن المقاس (ث)</th><th>الزمن النظري (ث)</th><th>الفرق</th></tr></thead>
+      <tbody><tr><td colspan="5" style="color:#7b8d99">لسه مفيش قياس مسجّل — شغّل البندول واضغط "سجّل القياس".</td></tr></tbody>
+    </table>
+    <p class="hint">الزمن النظري من القانون T = 2π√(L/g)، والزمن المقاس من عبور البندول لنقطة المنتصف فعليًا. الفرق بينهم صغير لأن الزاوية صغيرة.</p>
+  </section>
+
+  <section id="log-sec">
+    <h2>السجل</h2>
+    <ul id="logList"><li>البندول ساكن — اسحبه أو اضغط "ابدأ".</li></ul>
+  </section>
+
+  <section id="about-sec">
+    <h2>عن الموقع</h2>
+    <p>معمل بندول حقيقي: تحل معادلة الحركة θ'' = −(g/L)·sin(θ) في كل إطار، فالحركة اللي بتشوفها مش رسوم متحركة — دي نتيجة الحساب. غيّر الطول أو الجاذبية وشوف الزمن الدوري بيتغير، وسجّل القياسات وقارنها بالقانون.</p>
+    <p class="hint">عمل: Eng Amer Karim</p>
+  </section>
+</main>
+<footer>Eng Amer Karim — بندول</footer>
+<script>
+(function(){
+  "use strict";
+  var cv=document.getElementById("scene"), ctx=cv.getContext("2d");
+  var gcv=document.getElementById("graph"), gctx=gcv.getContext("2d");
+  var W=cv.width, H=cv.height, GW=gcv.width, GH=gcv.height;
+  var S={L:1.00, g:9.81, theta:20*Math.PI/180, omega:0, running:false, swings:0,
+         meas:null, crossT:0, halfT:0, hasCross:false, logRows:0, rows:0, lamp:true};
+  var pivot={x:W*0.56, y:H*0.16};
+  var bobR=24, PPM=0;   // pixels per meter computed each frame
+  var trail=[], trace=[], lastT=performance.now();
+  var ac=null;
+  function audio(){ if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ ac=null; } } return ac; }
+  function tick(v){
+    var a=audio(); if(!a) return;
+    var o=a.createOscillator(), gn=a.createGain();
+    o.type="sine"; o.frequency.value=520+Math.min(300,v*40);
+    gn.gain.value=0.05; o.connect(gn); gn.connect(a.destination); o.start();
+    gn.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+0.12);
+    o.stop(a.currentTime+0.13);
+  }
+  function theoretical(){ return 2*Math.PI*Math.sqrt(S.L/S.g); }
+  function bobPos(){
+    PPM=(H*0.56)/S.L;
+    var lenPx=Math.max(60,S.L*PPM);
+    return {x:pivot.x+Math.sin(S.theta)*lenPx, y:pivot.y+Math.cos(S.theta)*lenPx, lenPx:lenPx};
+  }
+  function drawWall(){
+    var g=ctx.createLinearGradient(0,0,0,H*0.72);
+    g.addColorStop(0,"#1b2731"); g.addColorStop(1,"#131b22");
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H*0.72);
+    // blackboard
+    ctx.fillStyle="#12332a"; ctx.fillRect(W*0.06,H*0.10,W*0.34,H*0.40);
+    ctx.strokeStyle="#6b4a26"; ctx.lineWidth=6; ctx.strokeRect(W*0.06,H*0.10,W*0.34,H*0.40);
+    ctx.fillStyle="rgba(235,245,240,.72)"; ctx.font="22px monospace"; ctx.textAlign="left";
+    ctx.fillText("T = 2π√(L/g)", W*0.09, H*0.20);
+    ctx.fillText("θ'' = -(g/L)·sin θ", W*0.09, H*0.27);
+    ctx.fillStyle="rgba(235,245,240,.45)"; ctx.font="17px monospace";
+    ctx.fillText("L = "+S.L.toFixed(2)+" m", W*0.09, H*0.35);
+    ctx.fillText("g = "+S.g.toFixed(2)+" m/s²", W*0.09, H*0.41);
+    // ruler on the right
+    ctx.fillStyle="#c9b48a"; ctx.fillRect(W*0.90,H*0.12,34,H*0.46);
+    ctx.fillStyle="#3a3126";
+    for(var i=0;i<=20;i++){ var y=H*0.12+i*(H*0.46/20); ctx.fillRect(W*0.90,y,i%5===0?22:11,2); }
+  }
+  function drawBench(){
+    var g=ctx.createLinearGradient(0,H*0.72,0,H);
+    g.addColorStop(0,"#4b5560"); g.addColorStop(1,"#232c34");
+    ctx.fillStyle=g; ctx.fillRect(0,H*0.72,W,H*0.28);
+    ctx.fillStyle="#5d6b77"; ctx.fillRect(0,H*0.72,W,6);
+    ctx.fillStyle="rgba(0,0,0,.25)"; ctx.fillRect(0,H*0.76,W,3);
+  }
+  function drawStand(){
+    // base + rod + arm
+    ctx.fillStyle="#7d8a95";
+    ctx.fillRect(pivot.x-70,H*0.72-12,140,14);
+    ctx.fillRect(pivot.x-6,H*0.14,12,H*0.72-H*0.14-6);
+    ctx.fillRect(pivot.x-6,pivot.y-6,pivot.x-pivot.x+6,0); // noop keep
+    ctx.fillRect(pivot.x-6,pivot.y-6,44,12);
+    ctx.fillStyle="#aab6c0"; ctx.beginPath(); ctx.arc(pivot.x,pivot.y,7,0,7); ctx.fill();
+    // clamp
+    ctx.fillStyle="#5f6b76"; ctx.fillRect(pivot.x-16,pivot.y-10,32,20);
+  }
+  function drawArc(){
+    ctx.save();
+    ctx.strokeStyle="rgba(226,178,90,.35)"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(pivot.x,pivot.y,150,Math.PI*0.5-0.8,Math.PI*0.5+0.8); ctx.stroke();
+    for(var d=-45;d<=45;d+=5){
+      var a=Math.PI/2+d*Math.PI/180;
+      var r1=150, r2=d%15===0?138:144;
+      ctx.beginPath();
+      ctx.moveTo(pivot.x+Math.cos(a)*r1,pivot.y+Math.sin(a)*r1);
+      ctx.lineTo(pivot.x+Math.cos(a)*r2,pivot.y+Math.sin(a)*r2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawPendulum(){
+    var b=bobPos();
+    // string
+    ctx.strokeStyle="#cfd8de"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(pivot.x,pivot.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    // trail
+    for(var i=0;i<trail.length;i++){
+      var p=trail[i];
+      ctx.fillStyle="rgba(226,178,90,"+(0.05+p.a*0.18)+")";
+      ctx.beginPath(); ctx.arc(p.x,p.y,3,0,7); ctx.fill();
+    }
+    // shadow on bench
+    ctx.fillStyle="rgba(0,0,0,.35)";
+    ctx.beginPath(); ctx.ellipse(b.x,H*0.735,bobR*1.1,7,0,0,7); ctx.fill();
+    // bob
+    var gr=ctx.createRadialGradient(b.x-bobR*0.35,b.y-bobR*0.4,3,b.x,b.y,bobR);
+    gr.addColorStop(0,"#f2d79a"); gr.addColorStop(.55,"#c99a3f"); gr.addColorStop(1,"#6e4f16");
+    ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(b.x,b.y,bobR,0,7); ctx.fill();
+    ctx.strokeStyle="rgba(255,240,200,.5)"; ctx.lineWidth=2; ctx.stroke();
+  }
+  function drawScene(){
+    try{
+      ctx.clearRect(0,0,W,H);
+      drawWall(); drawBench(); drawArc(); drawStand(); drawPendulum();
+      ctx.fillStyle="rgba(226,178,90,.85)"; ctx.font="16px monospace"; ctx.textAlign="left";
+      ctx.fillText("θ = "+(S.theta*180/Math.PI).toFixed(1)+"°", W*0.06, H*0.60);
+    }catch(e){ if(window.console) console.error(e); }
+  }
+  function drawGraph(){
+    try{
+      gctx.clearRect(0,0,GW,GH);
+      gctx.fillStyle="#0a0f13"; gctx.fillRect(0,0,GW,GH);
+      gctx.strokeStyle="#1d2830"; gctx.lineWidth=1;
+      for(var x=0;x<GW;x+=80){ gctx.beginPath(); gctx.moveTo(x,0); gctx.lineTo(x,GH); gctx.stroke(); }
+      for(var y=0;y<GH;y+=40){ gctx.beginPath(); gctx.moveTo(0,y); gctx.lineTo(GW,y); gctx.stroke(); }
+      gctx.strokeStyle="#2b3a45"; gctx.beginPath(); gctx.moveTo(0,GH/2); gctx.lineTo(GW,GH/2); gctx.stroke();
+      if(trace.length<2) return;
+      gctx.strokeStyle="#e2b25a"; gctx.lineWidth=2; gctx.beginPath();
+      for(var i=0;i<trace.length;i++){
+        var px=(i/(trace.length-1))*GW, py=GH/2 - (trace[i]/0.9)*(GH/2-10);
+        if(i===0) gctx.moveTo(px,py); else gctx.lineTo(px,py);
+      }
+      gctx.stroke();
+    }catch(e){ if(window.console) console.error(e); }
+  }
+  function hud(){
+    document.getElementById("hudL").textContent=S.L.toFixed(2);
+    document.getElementById("hudG").textContent=S.g.toFixed(2);
+    document.getElementById("hudTt").textContent=theoretical().toFixed(3);
+    document.getElementById("hudTm").textContent=S.meas?S.meas.toFixed(3):"—";
+    document.getElementById("hudSw").textContent=S.swings;
+  }
+  function logRow(txt){
+    var ul=document.getElementById("logList");
+    if(S.logRows===0) ul.innerHTML="";
+    var li=document.createElement("li"); li.textContent=txt;
+    ul.insertBefore(li,ul.firstChild); S.logRows++;
+  }
+  function addRow(){
+    var tb=document.querySelector("#measTable tbody");
+    if(S.rows===0) tb.innerHTML="";
+    var tt=theoretical(), tm=S.meas||0;
+    var err=tm?Math.abs(tm-tt)/tt*100:0;
+    var tr=document.createElement("tr");
+    tr.innerHTML="<td>"+S.L.toFixed(2)+"</td><td>"+S.g.toFixed(2)+"</td><td>"+tm.toFixed(3)+"</td><td>"+tt.toFixed(3)+"</td><td>"+err.toFixed(2)+"%</td>";
+    tb.appendChild(tr); S.rows++;
+  }
+  function step(){
+    var now=performance.now();
+    var dt=Math.min(0.033,(now-lastT)/1000); lastT=now;
+    if(S.running){
+      var alpha=-(S.g/S.L)*Math.sin(S.theta);
+      S.omega+=alpha*dt; S.theta+=S.omega*dt;
+      // zero crossing detection for period
+      if(S.thetaPrev!==undefined && ((S.thetaPrev<0&&S.theta>=0)||(S.thetaPrev>0&&S.theta<=0))){
+        if(S.hasCross){
+          var half=now-S.crossT;
+          if(half>0.05){ S.meas=2*half/1000; S.swings++; tick(Math.abs(S.omega)); }
+        }
+        S.crossT=now; S.hasCross=true;
+      }
+      S.thetaPrev=S.theta;
+      var b=bobPos();
+      trail.push({x:b.x,y:b.y,a:1});
+      if(trail.length>26) trail.shift();
+      trace.push(S.theta*180/Math.PI);
+      if(trace.length>420) trace.shift();
+    }
+    drawScene(); hud();
+    requestAnimationFrame(step);
+  }
+  function setAngleDeg(d){
+    d=Math.max(-45,Math.min(45,d));
+    S.theta=d*Math.PI/180; S.omega=0; S.hasCross=false; S.meas=null; trail.length=0;
+    document.getElementById("angOut").textContent=Math.abs(Math.round(d))+"°";
+    document.getElementById("ang").value=Math.abs(Math.round(d));
+  }
+  function pointer(e){
+    var r=cv.getBoundingClientRect();
+    var cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+    var cy=(e.touches?e.touches[0].clientY:e.clientY)-r.top;
+    return {x:cx*(W/r.width), y:cy*(H/r.height)};
+  }
+  var dragging=false;
+  function down(e){ dragging=true; S.running=false; cv.classList.add("grabbing"); move(e); if(e.cancelable) e.preventDefault(); }
+  function move(e){
+    if(!dragging) return;
+    var p=pointer(e);
+    var d=Math.atan2(p.x-pivot.x, p.y-pivot.y)*180/Math.PI;
+    setAngleDeg(d);
+    if(e.cancelable) e.preventDefault();
+  }
+  function up(){
+    if(!dragging) return;
+    dragging=false; cv.classList.remove("grabbing");
+    S.running=true; S.hasCross=false; S.meas=null; S.thetaPrev=undefined;
+    logRow("إطلاق من "+Math.abs(Math.round(S.theta*180/Math.PI))+"° — طول "+S.L.toFixed(2)+" م، جاذبية "+S.g.toFixed(2));
+    audio();
+  }
+  cv.addEventListener("mousedown",down); window.addEventListener("mousemove",move); window.addEventListener("mouseup",up);
+  cv.addEventListener("touchstart",down,{passive:false}); cv.addEventListener("touchmove",move,{passive:false}); window.addEventListener("touchend",up);
+  document.getElementById("len").addEventListener("input",function(e){
+    S.L=parseFloat(e.target.value);
+    document.getElementById("lenOut").textContent=S.L.toFixed(2)+" م";
+    S.hasCross=false; S.meas=null; hud();
+  });
+  document.getElementById("gsel").addEventListener("change",function(e){
+    S.g=parseFloat(e.target.value);
+    document.getElementById("gOut").textContent=({1.62:"القمر",3.71:"المريخ",9.81:"الأرض",24.79:"المشتري"})[S.g]+" "+S.g.toFixed(2);
+    S.hasCross=false; S.meas=null; hud();
+  });
+  document.getElementById("ang").addEventListener("input",function(e){
+    setAngleDeg(parseFloat(e.target.value));
+    if(!S.running){ S.theta=S.theta; }
+  });
+  document.getElementById("btnRun").addEventListener("click",function(){
+    audio();
+    S.running=!S.running; S.thetaPrev=undefined;
+    document.getElementById("btnRun").textContent=S.running?"وقّف":"ابدأ";
+    if(S.running) logRow("بدأ من "+Math.abs(Math.round(S.theta*180/Math.PI))+"°");
+  });
+  document.getElementById("btnRecord").addEventListener("click",function(){
+    if(!S.meas){ logRow("مفيش قياس لسه — خلي البندول يعبر المنتصف مرة كاملة."); return; }
+    addRow(); logRow("قياس: T="+S.meas.toFixed(3)+" ث عند L="+S.L.toFixed(2)+" م و g="+S.g.toFixed(2));
+  });
+  document.getElementById("btnReset").addEventListener("click",function(){
+    S.running=false; S.swings=0; S.meas=null; S.hasCross=false; trail.length=0; trace.length=0;
+    document.getElementById("btnRun").textContent="ابدأ";
+    setAngleDeg(20); hud(); drawGraph(); logRow("تصفير");
+  });
+  window.addEventListener("error",function(e){ if(window.console) console.error("err",e.message); });
+  window.__bandoul={state:function(){
+    return {L:S.L,g:S.g,thetaDeg:S.theta*180/Math.PI,omega:S.omega,running:S.running,
+            swings:S.swings,meas:S.meas,theory:theoretical(),rows:S.rows,logRows:S.logRows,
+            traceLen:trace.length, pivot:{x:pivot.x,y:pivot.y}};
+  }};
+  hud(); drawScene(); drawGraph(); step();
+})();
+</script>
+</body>
+</html>
